@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowLeft,
   Check,
+  ClipboardList,
   Dices,
   Gavel,
   Gift,
@@ -55,6 +56,7 @@ import type { CurrentUser, MarketBid, MarketComment, MarketFavorite, MarketItem,
 import { ItemPoster } from './ItemPoster';
 import { MarketForm, type MarketDraft } from './MarketForm';
 import { MarketTicker, MarketTickerPanel } from './MarketTicker';
+import { MarketBidLog } from './MarketBidLog';
 import { MarketCountdown } from './MarketCountdown';
 import { MarketXmasScene } from './MarketXmasScene';
 import { QrSheet } from './QrSheet';
@@ -109,6 +111,8 @@ type MarketBoardProps = {
   onMarkDone: (item: MarketItem) => void;
   /** 팀리더 권한. 남의 물건도 삭제할 수 있다. */
   canModerate: boolean;
+  /** 커넥셔너(운영진) — 입찰 감사 로그 열람 권한. 읽기 전용. */
+  canViewBidLog?: boolean;
   /** 완전 삭제(물건 + 입찰 기록). 판매자 또는 팀리더만 호출한다. */
   onDelete: (item: MarketItem) => void;
   /** 랜덤박스를 열 수 있는 사람인가(리더·커넥셔너). 낙찰 확정 여부는 규칙(canRevealMystery)이 본다. */
@@ -130,7 +134,7 @@ type MarketBoardProps = {
   onDetailExit: () => boolean;
 };
 
-type BoardView = 'feed' | 'create' | 'edit' | 'detail' | 'qrsheet' | 'ticker';
+type BoardView = 'feed' | 'create' | 'edit' | 'detail' | 'qrsheet' | 'ticker' | 'bidlog';
 type Filter = '거래중' | '나눔' | '관심' | '내가 올린 것' | '전체';
 
 const FILTERS: Filter[] = ['거래중', '나눔', '관심', '내가 올린 것', '전체'];
@@ -173,6 +177,7 @@ export function MarketBoard({
   onWithdrawBid,
   onMarkDone,
   canModerate,
+  canViewBidLog,
   onDelete,
   canReveal,
   onReveal,
@@ -356,6 +361,18 @@ export function MarketBoard({
         onBack={() => setView('feed')}
         onOpenItem={(id) => openDetail(id)}
         onRefresh={onRefresh}
+        title={marketEvent(scope)?.label ?? '이음장터'}
+      />
+    );
+  }
+
+  // 입찰 로그 — 커넥셔너(운영진)만. 현재 탭의 입찰을 읽기 전용으로 보여주고 의심 입찰을 표시한다.
+  if (view === 'bidlog' && canViewBidLog) {
+    return (
+      <MarketBidLog
+        bids={bids}
+        items={scopedItems}
+        onBack={() => setView('feed')}
         title={marketEvent(scope)?.label ?? '이음장터'}
       />
     );
@@ -978,6 +995,12 @@ export function MarketBoard({
           <button className="btn-ghost" onClick={() => setView('qrsheet')} type="button">
             <QrCode size={18} />
             QR 출력
+          </button>
+        )}
+        {canViewBidLog && scopedItems.length > 0 && (
+          <button className="btn-ghost" onClick={() => setView('bidlog')} type="button">
+            <ClipboardList size={18} />
+            입찰 로그
           </button>
         )}
         <button className="primary-button" onClick={() => setView('create')} type="button">

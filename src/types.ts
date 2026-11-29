@@ -597,7 +597,8 @@ export type MarketBid = {
   itemId: string;
   name: string; // 입찰자 실명
   amount: number; // 나눔이면 0
-  createdAt: string; // ISO. 동액일 때와 선착순의 순서 근거
+  createdAt: string; // ISO. 동액일 때와 선착순의 순서 근거 (클라이언트가 보냄 — 위조 가능)
+  insertedAt?: string; // 서버가 찍은 실제 수신 시각. DB(서버)에서만 채워짐. 입찰 감사 로그 전용
 };
 
 // 관심(찜) — 당근마켓식. 물건마다 "N명이 관심" 수요 신호를 보여주려면 사람마다 다른
