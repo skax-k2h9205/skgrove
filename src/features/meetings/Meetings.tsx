@@ -379,14 +379,11 @@ export function Meetings({
   // 이 세션의 단계 구성. setup 을 벗어날 때 얼린 스냅샷(session.steps)을 쓰고, 없으면(옛 데이터)
   // 전역 기본 단계로 폴백한다. 이렇게 해야 전역 단계설정을 나중에 바꿔도 지난 세션은 그때 단계를
   // 그대로 보여준다. 의견 그룹핑도 이 값으로 해야 step id 가 어긋나지 않는다.
+  // 스냅샷(session.steps)이 있으면 그걸, 없으면(옛 데이터) 전역 기본 단계로 폴백한다.
+  // 옛 세션은 세션별 단계가 저장된 적이 없어 그때 구성을 복원할 수 없다 — 전역 단계(이름·설명
+  // 그대로)로 보여준다. 예전엔 결과(resultGroups) 라벨로 복원했는데 설명(hint)이 비어
+  // "설명이 사라진 것처럼" 보여, 설명이 살아 있는 전역 단계로 되돌렸다.
   const sessionSteps = session?.steps ?? canSteps;
-  // 단계설정 '표시용'. 옛 완료 세션은 스냅샷이 없으니 확정된 결과(resultGroups)의 라벨에서
-  // 그때 단계 이름을 복원해 보여준다(그 외 로직은 id 가 맞는 sessionSteps 를 쓴다).
-  const configSteps: CanStepConfig[] =
-    session?.steps ??
-    (session?.resultGroups?.length
-      ? session.resultGroups.map((group, index) => ({ id: `result-step-${index}`, label: group.label, hint: '' }))
-      : canSteps);
 
   const stepLabelOf = (id: string) => sessionSteps.find((step) => step.id === id)?.label ?? id;
   const activeStep = draft.step || sessionSteps[0]?.id || '';
@@ -1289,7 +1286,7 @@ export function Meetings({
                             단계 이름·설명을 바꾸거나 추가/삭제/순서를 변경합니다. 바꾼 내용은 이 캔미팅에 저장되고(지난
                             캔미팅엔 영향 없음) 다음 새 캔미팅의 기본값으로 쓰입니다. 이미 제출된 의견은 유지됩니다.
                           </p>
-                          {configSteps.map((step, index) => (
+                          {sessionSteps.map((step, index) => (
                             <div className="can-step-row" key={step.id}>
                               <input
                                 value={step.label}
@@ -1313,14 +1310,14 @@ export function Meetings({
                                 </button>
                                 <button
                                   className="icon-button"
-                                  disabled={!isLive || index === configSteps.length - 1}
+                                  disabled={!isLive || index === sessionSteps.length - 1}
                                   onClick={() => moveStep(index, 1)}
                                 >
                                   ↓
                                 </button>
                                 <button
                                   className="secondary-button"
-                                  disabled={!isLive || configSteps.length <= 1}
+                                  disabled={!isLive || sessionSteps.length <= 1}
                                   onClick={() => removeStep(step.id)}
                                 >
                                   삭제
@@ -1336,7 +1333,7 @@ export function Meetings({
                           )}
                         </div>
                       </label>
-                      <div className="can-meta">진행 · {configSteps.map((s) => s.label.replace(/^Step \d+ · /, '')).join(' → ')}</div>
+                      <div className="can-meta">진행 · {sessionSteps.map((s) => s.label.replace(/^Step \d+ · /, '')).join(' → ')}</div>
                       {isLive && (
                         <button
                           className="primary-button wide"
