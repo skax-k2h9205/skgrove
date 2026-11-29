@@ -1,3 +1,4 @@
+import type { CanStepConfig } from './canConfig';
 import type { RecipientKey } from './crypto/issueCrypto';
 
 export type Section =
@@ -377,6 +378,11 @@ export type CanSession = {
   stage: CanStage;
   resultSummary: string;
   resultGroups?: CanResultGroup[]; // 확정 시 저장. 없으면 원문(선정 의견)으로 폴백.
+  // 이 세션의 단계 구성 스냅샷. 세션이 setup 을 벗어날 때 그때의 단계(이름·설명)를 얼린다.
+  // 없으면(옛 데이터) 전역 기본 단계로 폴백한다. 단계설정은 원래 팀 공용 하나였는데,
+  // 그 값을 바꾸면 완료된 옛 세션의 단계설정 화면까지 바뀌어 "그때 단계"가 사라졌다 —
+  // 세션마다 자기 단계를 들고 있게 해서 과거 세션이 그때 구성을 그대로 보이게 한다.
+  steps?: CanStepConfig[];
   followUp: CanFollowUp | null;
 };
 
