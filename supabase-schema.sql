@@ -538,11 +538,14 @@ create table if not exists public.can_sessions (
   stage text not null default 'setup',
   result_summary text not null default '',
   result_groups jsonb,
+  steps jsonb,
   follow_up jsonb
 );
 alter table public.can_sessions enable row level security;
 drop policy if exists "Allow prototype can sessions all" on public.can_sessions;
 create policy "Allow prototype can sessions all" on public.can_sessions for all using (true) with check (true);
+-- 세션별 단계 구성 스냅샷(뒤에 추가된 컬럼). 이미 만든 DB 에는 아래 alter 만 실행한다.
+alter table public.can_sessions add column if not exists steps jsonb;
 
 create table if not exists public.can_opinions (
   id text primary key,

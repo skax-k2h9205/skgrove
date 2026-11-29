@@ -372,8 +372,20 @@ export function Meetings({
   const isSessionParticipant = (s: CanSession) => canWriteCanSession(currentUser, s);
   const session = sessions.find((item) => item.id === selectedId) ?? null;
 
-  const stepLabelOf = (id: string) => canSteps.find((step) => step.id === id)?.label ?? id;
-  const activeStep = draft.step || canSteps[0]?.id || '';
+  // 이 세션의 단계 구성. setup 을 벗어날 때 얼린 스냅샷(session.steps)을 쓰고, 없으면(옛 데이터)
+  // 전역 기본 단계로 폴백한다. 이렇게 해야 전역 단계설정을 나중에 바꿔도 지난 세션은 그때 단계를
+  // 그대로 보여준다. 의견 그룹핑도 이 값으로 해야 step id 가 어긋나지 않는다.
+  const sessionSteps = session?.steps ?? canSteps;
+  // 단계설정 '표시용'. 옛 완료 세션은 스냅샷이 없으니 확정된 결과(resultGroups)의 라벨에서
+  // 그때 단계 이름을 복원해 보여준다(그 외 로직은 id 가 맞는 sessionSteps 를 쓴다).
+  const configSteps: CanStepConfig[] =
+    session?.steps ??
+    (session?.resultGroups?.length
+      ? session.resultGroups.map((group, index) => ({ id: `result-step-${index}`, label: group.label, hint: '' }))
+      : canSteps);
+
+  const stepLabelOf = (id: string) => sessionSteps.find((step) => step.id === id)?.label ?? id;
+  const activeStep = draft.step || sessionSteps[0]?.id || '';
 
   // ── 팀 취합 ──
   // 취합 대상 = 완료된 세션(결과 확정). 같은 주제를 파트별로 진행한 세션들을 여기서 고른다.
@@ -480,17 +492,23 @@ export function Meetings({
   const authorLabel = (opinion: CanOpinion) =>
     opinion.author === '실명' && opinion.authorName ? opinion.authorName : '익명';
 
+  // 단계 편집은 '이 세션'에 저장한다(지난 세션엔 영향 없음). 동시에 전역 기본 단계도 갱신해
+  // 다음 새 세션이 이 구성을 기본값으로 시작하게 한다. setup 중에만 열리는 편집이다.
+  const setSessionSteps = (next: CanStepConfig[]) => {
+    if (session) onUpdateSession({ ...session, steps: next });
+    onCanStepsChange(next);
+  };
   const patchStep = (id: string, patch: Partial<CanStepConfig>) =>
-    onCanStepsChange(canSteps.map((step) => (step.id === id ? { ...step, ...patch } : step)));
+    setSessionSteps(sessionSteps.map((step) => (step.id === id ? { ...step, ...patch } : step)));
   const addStep = () =>
-    onCanStepsChange([...canSteps, { id: makeStepId(), label: `Step ${canSteps.length + 1} · 새 단계`, hint: '' }]);
-  const removeStep = (id: string) => onCanStepsChange(canSteps.filter((step) => step.id !== id));
+    setSessionSteps([...sessionSteps, { id: makeStepId(), label: `Step ${sessionSteps.length + 1} · 새 단계`, hint: '' }]);
+  const removeStep = (id: string) => setSessionSteps(sessionSteps.filter((step) => step.id !== id));
   const moveStep = (index: number, dir: -1 | 1) => {
     const target = index + dir;
-    if (target < 0 || target >= canSteps.length) return;
-    const next = [...canSteps];
+    if (target < 0 || target >= sessionSteps.length) return;
+    const next = [...sessionSteps];
     [next[index], next[target]] = [next[target], next[index]];
-    onCanStepsChange(next);
+    setSessionSteps(next);
   };
 
   // ===== 티미팅 헬퍼 =====
@@ -931,7 +949,7 @@ export function Meetings({
               const routeLabel: Record<FollowRoute, string> = { agenda: '안건', action: '액션', skip: '생략' };
 
               // 선정 의견을 단계별로 묶은 구조 (결과 템플릿 소스)
-              const stepGroups = canSteps
+              const stepGroups = sessionSteps
                 .map((step) => ({
                   step,
                   items: selectedOpinions.filter((opinion) => opinion.step === step.id),
@@ -1111,9 +1129,9 @@ export function Meetings({
                 <div className="can-part-columns">
                   {columnParts.map((part) => {
                     const partOpinions = sessionOpinions.filter((opinion) => opinion.part === part);
-                    const known = new Set(canSteps.map((step) => step.id));
+                    const known = new Set(sessionSteps.map((step) => step.id));
                     const groups = [
-                      ...canSteps.map((step) => ({
+                      ...sessionSteps.map((step) => ({
                         key: step.id,
                         label: step.label,
                         items: partOpinions.filter((opinion) => opinion.step === step.id),
@@ -1264,10 +1282,10 @@ export function Meetings({
                         캔미팅 단계 설정
                         <div className="can-step-editor">
                           <p className="can-hint can-step-editor-hint">
-                            단계 이름·설명을 바꾸거나 추가/삭제/순서를 변경합니다. 모든 캔미팅에 공통 적용되며, 이미 제출된
-                            의견은 유지됩니다.
+                            단계 이름·설명을 바꾸거나 추가/삭제/순서를 변경합니다. 바꾼 내용은 이 캔미팅에 저장되고(지난
+                            캔미팅엔 영향 없음) 다음 새 캔미팅의 기본값으로 쓰입니다. 이미 제출된 의견은 유지됩니다.
                           </p>
-                          {canSteps.map((step, index) => (
+                          {configSteps.map((step, index) => (
                             <div className="can-step-row" key={step.id}>
                               <input
                                 value={step.label}
@@ -1291,14 +1309,14 @@ export function Meetings({
                                 </button>
                                 <button
                                   className="icon-button"
-                                  disabled={!isLive || index === canSteps.length - 1}
+                                  disabled={!isLive || index === configSteps.length - 1}
                                   onClick={() => moveStep(index, 1)}
                                 >
                                   ↓
                                 </button>
                                 <button
                                   className="secondary-button"
-                                  disabled={!isLive || canSteps.length <= 1}
+                                  disabled={!isLive || configSteps.length <= 1}
                                   onClick={() => removeStep(step.id)}
                                 >
                                   삭제
@@ -1314,7 +1332,7 @@ export function Meetings({
                           )}
                         </div>
                       </label>
-                      <div className="can-meta">진행 · {canSteps.map((s) => s.label.replace(/^Step \d+ · /, '')).join(' → ')}</div>
+                      <div className="can-meta">진행 · {configSteps.map((s) => s.label.replace(/^Step \d+ · /, '')).join(' → ')}</div>
                       {isLive && (
                         <button
                           className="primary-button wide"
@@ -1630,7 +1648,7 @@ export function Meetings({
                             Step
                           </span>
                           <div className="can-step-picker">
-                            {canSteps.map((item) => {
+                            {sessionSteps.map((item) => {
                               const on = activeStep === item.id;
                               return (
                                 <button
@@ -1644,7 +1662,7 @@ export function Meetings({
                                   disabled={!isLive}
                                   onClick={() => setDraft({ ...draft, step: item.id })}
                                   onKeyDown={(event) =>
-                                    moveRadio(event, canSteps.map((s) => s.id), activeStep, (id) =>
+                                    moveRadio(event, sessionSteps.map((s) => s.id), activeStep, (id) =>
                                       setDraft({ ...draft, step: id }),
                                     )
                                   }
@@ -1656,7 +1674,7 @@ export function Meetings({
                           </div>
                         </div>
                         <p className="can-step-hint" id="can-step-hint">
-                          {canSteps.find((s) => s.id === activeStep)?.hint}
+                          {sessionSteps.find((s) => s.id === activeStep)?.hint}
                         </p>
                         <div className="field-block" role="radiogroup" aria-labelledby="can-author-legend">
                           <span className="field-legend" id="can-author-legend">
@@ -1726,7 +1744,7 @@ export function Meetings({
 
                       <div className="panel">
                         <PanelHeader icon={UsersRound} title={`${currentUser.part} 의견`} note={`${myOpinions.length}건`} />
-                        {myOpinions.length > 0 && canSteps.length > 1 && (
+                        {myOpinions.length > 0 && sessionSteps.length > 1 && (
                           <div className="can-step-picker compact" role="group" aria-label="Step 으로 거르기">
                             <button
                               type="button"
@@ -1736,7 +1754,7 @@ export function Meetings({
                             >
                               전체 {myOpinions.length}
                             </button>
-                            {canSteps.map((step) => (
+                            {sessionSteps.map((step) => (
                               <button
                                 key={step.id}
                                 type="button"

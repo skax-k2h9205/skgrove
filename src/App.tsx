@@ -926,6 +926,9 @@ export function App() {
       parts: [...tenantParts],
       stage: 'setup',
       resultSummary: '',
+      // 이 세션의 단계 구성을 지금 설정값으로 스냅샷한다. 이후 전역 단계설정을 바꿔도
+      // 이 세션은 자기 단계를 유지한다(지난 세션에 영향 없게).
+      steps: canSteps,
       followUp: null,
     };
     persistCanSessions([draft, ...canSessions]);

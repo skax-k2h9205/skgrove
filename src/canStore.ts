@@ -3,6 +3,7 @@
 // save 는 syncRows 로 "바뀐 행만 upsert" 한다. 목록에서 빠진 행은 지우지 않으므로(deletes 기본 끔)
 // 세션 삭제는 다른 스토어처럼 전용 함수(deleteCanSessionRecord)가 DB 행을 직접 지운다.
 // 예전에는 save 만 불러서 화면에서만 사라지고 새로고침하면 되살아났다.
+import type { CanStepConfig } from './canConfig';
 import { initialCanOpinions, initialCanSessions } from './data/mockData';
 import { rememberRemote, syncRows } from './remoteTable';
 import { supabase } from './supabaseClient';
@@ -12,7 +13,7 @@ import type { CanFollowUp, CanMethod, CanOpinion, CanResultGroup, CanSession, Ca
 const SESSIONS_KEY = 'skgrove:cansessions';
 const OPINIONS_KEY = 'skgrove:canopinions';
 const SESSIONS_TABLE = 'can_sessions';
-const SESSION_WRITE_KEYS = ['id','topic','team_name','held_at','method','parts','stage','result_summary','result_groups','follow_up'];
+const SESSION_WRITE_KEYS = ['id','topic','team_name','held_at','method','parts','stage','result_summary','result_groups','steps','follow_up'];
 const OPINION_WRITE_KEYS = ['id','session_id','part','step','content','author','author_name','selected'];
 const OPINIONS_TABLE = 'can_opinions';
 
@@ -26,6 +27,7 @@ type CanSessionRow = {
   stage?: string | null;
   result_summary?: string | null;
   result_groups?: unknown;
+  steps?: unknown;
   follow_up?: unknown;
 };
 
@@ -190,6 +192,7 @@ function sessionFromRow(row: CanSessionRow): CanSession {
     stage: (row.stage as CanStage) ?? 'setup',
     resultSummary: row.result_summary ?? '',
     resultGroups: Array.isArray(row.result_groups) ? (row.result_groups as CanResultGroup[]) : undefined,
+    steps: Array.isArray(row.steps) ? (row.steps as CanStepConfig[]) : undefined,
     followUp: (row.follow_up as CanFollowUp | null) ?? null,
   };
 }
@@ -205,6 +208,7 @@ function sessionToRow(session: CanSession): CanSessionRow {
     stage: session.stage,
     result_summary: session.resultSummary,
     result_groups: session.resultGroups ?? null,
+    steps: session.steps ?? null,
     follow_up: session.followUp,
   };
 }
