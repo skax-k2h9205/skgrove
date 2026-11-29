@@ -51,6 +51,7 @@ type BidRow = {
   name: string;
   amount?: number | null;
   created_at?: string | null;
+  inserted_at?: string | null;
 };
 
 type FavoriteRow = {
@@ -185,6 +186,7 @@ export async function loadMarketBids(): Promise<MarketBid[]> {
         name: row.name,
         amount: typeof row.amount === 'number' ? row.amount : 0,
         createdAt: row.created_at ?? '',
+        insertedAt: row.inserted_at ?? undefined,
       }));
       writeLocal(BIDS_KEY, rows);
       return rows;

@@ -694,9 +694,13 @@ create table if not exists public.market_bids (
   item_id text not null,
   name text not null,
   amount integer not null default 0,      -- 나눔이면 0
-  created_at text not null default ''
+  created_at text not null default '',     -- 클라이언트가 보낸 입찰 시각(위조 가능). 순서·동액 판정의 기존 근거
+  inserted_at timestamptz not null default now() -- 서버가 찍는 실제 수신 시각(위조 불가). 입찰 감사 로그 전용
 );
 alter table public.market_bids enable row level security;
+-- 서버 수신 시각(뒤에 추가된 컬럼). 이미 만든 DB 에는 아래 alter 만 실행한다.
+-- 입찰 로직은 이 칸을 쓰지 않는다 — 기본값으로 자동 채워지고, 운영진 입찰 로그에서만 읽는다.
+alter table public.market_bids add column if not exists inserted_at timestamptz not null default now();
 drop policy if exists "Allow prototype market bids all" on public.market_bids;
 create policy "Allow prototype market bids all" on public.market_bids for all using (true) with check (true);
 

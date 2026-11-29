@@ -2439,6 +2439,7 @@ export function App() {
           onUpdate={(item, draft) => void updateMarketItem(item, draft)}
           onMarkDone={markMarketDone}
           canModerate={isAdmin(currentUser)}
+          canViewBidLog={isConnectioner(currentUser)}
           onDelete={deleteMarketItem}
           canReveal={isLeader(currentUser)}
           onReveal={revealMarketItem}
