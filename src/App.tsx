@@ -7,6 +7,7 @@ import { hasVoted, loadBallots, makeVoterKey, saveBallots } from './ballotStore'
 import { hasLeaderRole, isAdmin, isConnectioner, isLeader, isPlatformOwner, isTeamLeader, teamParts } from './auth';
 import { loadCanSteps, saveCanSteps } from './canStepsStore';
 import {
+  dedupeSessionIds,
   deleteCanOpinionRecord,
   deleteCanSessionRecord,
   loadCanOpinions,
@@ -484,7 +485,12 @@ export function App() {
       if (isMounted) setTeaSessions(loaded);
     });
     loadCanSessions().then((loaded) => {
-      if (isMounted) setCanSessions(loaded);
+      if (!isMounted) return;
+      // 겹친 세션 id 를 갈라 각 세션을 고유하게 만든다(옛 데이터 교정). 바뀐 게 있으면
+      // DB 에도 반영해 교정이 한 번으로 끝나게 한다. 깨끗하면 no-op(쓰기 없음).
+      const { sessions: unique, changed } = dedupeSessionIds(loaded);
+      setCanSessions(unique);
+      if (changed) void saveCanSessions(unique);
     });
     loadCanOpinions().then((loaded) => {
       if (isMounted) setCanOpinions(loaded);
