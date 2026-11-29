@@ -110,6 +110,54 @@ export function makeCanOpinionId() {
   return `CAN-O-${Date.now().toString(36).toUpperCase()}-${opinionSequence.toString(36).toUpperCase()}`;
 }
 
+/*
+  세션 id 중복 교정.
+  옛 "목록 길이 기반" id(CAN-S-3 등)는 삭제·재생성으로 같은 번호가 재사용돼 충돌했다.
+  상세는 sessions.find(id) 로 세션을 찾는데 목록이 held_at 내림차순이라, id 가 겹치면
+  어떤 세션을 눌러도 '그 id 의 최신 세션'만 열렸다 — "모든 세션 상세가 마지막 것과 똑같이
+  보이는" 버그의 정체. 현재 makeCanSessionId 는 고유 id 라 새 데이터는 안 겹치지만,
+  그 전에 쌓인 데이터는 겹친 id 가 남아 있어 로드 시 한 번 갈라 준다.
+
+  규칙: 같은 id 를 가진 세션 중 '최신(held_at 큰 것)' 하나가 원 id 를 유지하고(진행 중인
+  현재 세션일 가능성이 커 의견 연결을 보존), 나머지 옛 세션은 접미사로 분리한다. 완료 세션은
+  결과(resultGroups)가 세션 행에 저장돼 있어 분리해도 결과가 그대로 보인다.
+  결정적(determanistic)으로 재배정해 어느 기기에서 돌려도 같은 결과로 수렴하게 한다.
+*/
+export function dedupeSessionIds(sessions: CanSession[]): { sessions: CanSession[]; changed: boolean } {
+  const groups = new Map<string, CanSession[]>();
+  for (const session of sessions) {
+    const group = groups.get(session.id);
+    if (group) group.push(session);
+    else groups.set(session.id, [session]);
+  }
+  const used = new Set(sessions.map((session) => session.id));
+  const rename = new Map<CanSession, string>();
+  for (const [id, group] of groups) {
+    if (group.length < 2) continue;
+    const ordered = [...group].sort(
+      (a, b) =>
+        b.heldAt.localeCompare(a.heldAt) ||
+        a.topic.localeCompare(b.topic) ||
+        a.resultSummary.localeCompare(b.resultSummary),
+    );
+    ordered.forEach((session, index) => {
+      if (index === 0) return; // 최신 하나는 원 id 유지
+      let candidate = `${id}-${index + 1}`;
+      while (used.has(candidate)) candidate = `${candidate}-x`;
+      used.add(candidate);
+      rename.set(session, candidate);
+    });
+  }
+  if (rename.size === 0) return { sessions, changed: false };
+  return {
+    sessions: sessions.map((session) => {
+      const nextId = rename.get(session);
+      return nextId ? { ...session, id: nextId } : session;
+    }),
+    changed: true,
+  };
+}
+
 function readLocal<T>(key: string, fallback: T[]): T[] {
   try {
     const saved = window.localStorage.getItem(key);
