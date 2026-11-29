@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { MYSTERY_TITLE, formatPrice, isMysteryHidden } from '../../marketRules';
 import type { GatheringPoster, MarketItem } from '../../types';
+import { isRaffleGiveaway } from './marketEvents';
 
 /*
   물건 포스터의 '틀'. 모임·번개의 PosterFrame 과 같은 규칙을 따른다 —
@@ -75,7 +76,12 @@ function motifFor(item: MarketItem) {
 
 /** 사진이 없을 때 쓰는 포스터. 모임과 달리 외부 호출 없이 여기서 끝난다. */
 export function localItemPoster(item: MarketItem): GatheringPoster {
-  const price = item.kind === 'giveaway' ? '나눔 · 선착순' : `시작가 ${formatPrice(item.startPrice)}`;
+  const price =
+    item.kind === 'giveaway'
+      ? isRaffleGiveaway(item)
+        ? '나눔 · 추첨'
+        : '나눔 · 선착순'
+      : `시작가 ${formatPrice(item.startPrice)}`;
   return {
     headline: item.title.trim(),
     caption: [price, item.place.trim()].filter(Boolean).join(' · '),
@@ -125,7 +131,10 @@ export function ItemPoster({ item, badge, badgeTone = 'moss', onPhotoClick, forc
     );
   }
 
-  const poster = item.poster ?? localItemPoster(item);
+  // 캡션(나눔·추첨/선착순 · 장소)은 저장본이 아니라 항상 새로 계산한다 — 예전에 '선착순'으로
+  // 얼려 저장된 추첨 나눔도 지금 규칙(추첨)으로 바르게 보이게. 그림(motif)·톤은 저장본을 쓴다.
+  const stored = item.poster ?? localItemPoster(item);
+  const poster = { ...stored, caption: localItemPoster(item).caption };
   const Motif = MOTIF_ICON[poster.motif] ?? Package;
   const hasPhoto = Boolean(item.imageUrl) && !photoBroken;
 
