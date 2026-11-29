@@ -360,6 +360,10 @@ export function Meetings({
     setView(null);
     setFollowRouting({});
     setFollowDrafts({});
+    // 제출 단계(draft.step)도 비운다. 세션마다 단계 구성이 다를 수 있어, 이전 세션에서 고른
+    // 단계 id 가 남으면 현재 세션에 없는 단계로 의견이 제출돼 그룹에서 빠진다. 비우면
+    // activeStep 이 이 세션의 첫 단계로 돌아간다(sessionSteps[0]).
+    setDraft((prev) => ({ ...prev, step: '' }));
   }, [selectedId]);
 
   // 티미팅 운영(세션 유형 관리·상태 변경)은 리더 + 커넥셔너.
