@@ -493,11 +493,11 @@ export function Meetings({
   const authorLabel = (opinion: CanOpinion) =>
     opinion.author === '실명' && opinion.authorName ? opinion.authorName : '익명';
 
-  // 단계 편집은 '이 세션'에 저장한다(지난 세션엔 영향 없음). 동시에 전역 기본 단계도 갱신해
-  // 다음 새 세션이 이 구성을 기본값으로 시작하게 한다. setup 중에만 열리는 편집이다.
+  // 단계 편집은 '이 세션'에만 저장한다. 전역 기본 단계는 건드리지 않는다 —
+  // 전역까지 갱신하면 그 값을 폴백으로 쓰는 지난(스냅샷 없는) 세션의 단계설정이 함께 바뀌어
+  // "완료 세션이 지금 진행 중인 세션 데이터를 보여주는" 문제가 났다. 세션은 각자 자기 단계만.
   const setSessionSteps = (next: CanStepConfig[]) => {
     if (session) onUpdateSession({ ...session, steps: next });
-    onCanStepsChange(next);
   };
   const patchStep = (id: string, patch: Partial<CanStepConfig>) =>
     setSessionSteps(sessionSteps.map((step) => (step.id === id ? { ...step, ...patch } : step)));
@@ -1283,8 +1283,8 @@ export function Meetings({
                         캔미팅 단계 설정
                         <div className="can-step-editor">
                           <p className="can-hint can-step-editor-hint">
-                            단계 이름·설명을 바꾸거나 추가/삭제/순서를 변경합니다. 바꾼 내용은 이 캔미팅에 저장되고(지난
-                            캔미팅엔 영향 없음) 다음 새 캔미팅의 기본값으로 쓰입니다. 이미 제출된 의견은 유지됩니다.
+                            단계 이름·설명을 바꾸거나 추가/삭제/순서를 변경합니다. 바꾼 내용은 이 캔미팅에만 저장됩니다
+                            (다른 캔미팅엔 영향 없음). 이미 제출된 의견은 유지됩니다.
                           </p>
                           {sessionSteps.map((step, index) => (
                             <div className="can-step-row" key={step.id}>
