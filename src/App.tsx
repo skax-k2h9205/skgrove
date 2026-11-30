@@ -158,7 +158,6 @@ import {
   canEditMarketItem,
   canRevealMystery,
   deriveStatus as deriveMarketStatus,
-  extendedCloseFor,
   leadingBid,
   minNextBid,
 } from './marketRules';
@@ -1734,14 +1733,6 @@ export function App() {
     const nextBids = [...marketBids, bid];
     setMarketBids(nextBids);
     cacheMarketBids(nextBids);
-
-    // 막판 입찰이면 마감을 민다. 마지막 순간에 낚아채고 끝나는 일을 막는다.
-    const pushed = item.kind === 'auction' ? extendedCloseFor(item, now) : null;
-    if (pushed) {
-      persistMarketItems(
-        marketItems.map((entry) => (entry.id === item.id ? { ...entry, extendedTo: pushed } : entry)),
-      );
-    }
 
     // 밀려난 사람에게만 알린다. 다시 부를 기회를 주는 알림이라 즉시 닿아야 뜻이 있다.
     if (item.kind === 'auction') {

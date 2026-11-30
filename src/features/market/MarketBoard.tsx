@@ -719,7 +719,7 @@ export function MarketBoard({
             {bidError && <p className="form-error">{bidError}</p>}
             {!blocked && selected.kind === 'auction' && (
               <p className="field-note">
-                입찰은 취소할 수 없어요. 마감 3분 안에 부르면 3분 미뤄집니다.
+                입찰은 취소할 수 없어요. 마감 시각이 되면 바로 끝납니다.
               </p>
             )}
             {mine && selected.kind === 'auction' && (
