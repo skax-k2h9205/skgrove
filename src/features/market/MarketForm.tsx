@@ -332,7 +332,7 @@ export function MarketForm({ onSubmit, onCancel, initial, defaultEventTag }: Mar
             <input onChange={(event) => setCloseAt(event.target.value)} type="datetime-local" value={closeAt} />
             <p className="field-note">
               {isAuction
-                ? '마감 3분 안에 입찰이 들어오면 3분 미뤄집니다. 마지막 순간에 낚아채고 끝나는 일을 막습니다.'
+                ? '설정한 마감 시각이 되면 경매가 바로 끝나고, 그때 최고가가 낙찰됩니다.'
                 : raffleGiveaway
                   ? '마감 후 신청자 중 무작위 1명을 추첨해요.'
                   : '마감 전에 먼저 누르는 분이 가져갑니다.'}

@@ -568,8 +568,8 @@ export type MarketItem = {
   startPrice: number; // 나눔이면 0
   minStep: number; // 최소 인상폭. 없으면 1원씩 올리는 눈치싸움이 된다. 나눔이면 0
   closeAt: string; // 'YYYY-MM-DDTHH:mm' 로컬 시각
-  // 마감 3분 안에 들어온 입찰로 밀린 시각. 막판에 낚아채고 끝나는 것을 막는다.
-  // closeAt 을 직접 고치지 않는 이유는 원래 약속한 마감을 남겨두기 위해서다.
+  // (폐기) 예전 소프트클로즈가 막판 입찰로 밀어낸 마감 시각. 소프트클로즈를 없애
+  // 더는 쓰이지 않는다 — 마감은 closeAt 하나로만 끝난다. 옛 데이터 호환으로만 남긴다.
   extendedTo?: string;
   // 행사 벼룩시장 식별자(marketEvents.ts). 없으면 상시 장터. 상시와 섞이지 않게 가른다.
   eventTag?: string;

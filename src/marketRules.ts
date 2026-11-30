@@ -15,9 +15,6 @@ import { isPreOpen, isRaffleGiveaway, marketOpenAt, type MarketOpenOverrides } f
      정렬 기준만 다르고 나머지 규칙(마감·취소·완료)은 한 벌로 유지된다.
 */
 
-/** 마감 임박 판정 기준(분). 이 안에 들어온 입찰은 마감을 밀어낸다. */
-export const SNIPE_GUARD_MINUTES = 3;
-
 /** 입찰 정렬의 유일한 근거. 시각이 같으면 id 로 갈라 항상 같은 답이 나오게 한다. */
 export function sortBids(bids: MarketBid[]) {
   return [...bids].sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
@@ -119,30 +116,13 @@ export function myBid(item: MarketItem, bids: MarketBid[], name: string) {
   return bidsFor(item.id, bids).find((bid) => bid.name === name) ?? null;
 }
 
-/** 실제 마감 시각. 막판 입찰로 밀렸으면 밀린 쪽이 기준이다. */
-export function effectiveCloseAt(item: MarketItem) {
-  if (!item.extendedTo) return item.closeAt;
-  return item.extendedTo > item.closeAt ? item.extendedTo : item.closeAt;
-}
-
 /*
-  마감 직전에 들어온 입찰인가. 맞으면 마감을 SNIPE_GUARD_MINUTES 만큼 민다.
-  이걸 안 하면 마지막 1초에 부르고 끝내는 사람이 항상 이기고, 그 뒤로는
-  아무도 미리 부르지 않게 된다(먼저 부르면 손해라는 학습).
+  실제 마감 시각. 예전엔 막판 입찰로 마감을 밀어내는 소프트클로즈가 있었으나
+  제거했다 — 마감은 등록된 close_at 하나로만 끝난다. extendedTo 컬럼은 옛 데이터
+  호환을 위해 남겨두지만 더는 참조하지 않는다(새로 쓰이지도 않는다).
 */
-export function extendedCloseFor(item: MarketItem, now: string): string | null {
-  const close = Date.parse(effectiveCloseAt(item));
-  const at = Date.parse(now);
-  if (Number.isNaN(close) || Number.isNaN(at)) return null;
-  const leftMinutes = (close - at) / 60000;
-  if (leftMinutes < 0 || leftMinutes > SNIPE_GUARD_MINUTES) return null;
-
-  const pushed = new Date(at + SNIPE_GUARD_MINUTES * 60000);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return (
-    `${pushed.getFullYear()}-${pad(pushed.getMonth() + 1)}-${pad(pushed.getDate())}` +
-    `T${pad(pushed.getHours())}:${pad(pushed.getMinutes())}`
-  );
+export function effectiveCloseAt(item: MarketItem) {
+  return item.closeAt;
 }
 
 /*

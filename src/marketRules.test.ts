@@ -7,7 +7,6 @@ import {
   currentPrice,
   deriveStatus,
   effectiveCloseAt,
-  extendedCloseFor,
   formatPrice,
   isMysteryHidden,
   leadingBid,
@@ -219,31 +218,15 @@ describe('deriveStatus', () => {
   });
 });
 
-describe('막판 입찰 연장', () => {
-  it('마감 3분 안에 부르면 마감이 밀린다', () => {
-    const item = auction({ closeAt: '2026-08-05T12:02' });
-    const pushed = extendedCloseFor(item, NOW);
-    expect(pushed).toBe('2026-08-05T12:03');
+describe('마감 시각(소프트클로즈 제거)', () => {
+  it('실효 마감은 언제나 closeAt 하나다', () => {
+    expect(effectiveCloseAt(auction({ closeAt: '2026-08-05T12:02' }))).toBe('2026-08-05T12:02');
   });
 
-  it('여유가 있으면 밀지 않는다', () => {
-    expect(extendedCloseFor(auction({ closeAt: '2026-08-05T18:00' }), NOW)).toBeNull();
-  });
-
-  it('이미 마감된 뒤에는 밀지 않는다', () => {
-    expect(extendedCloseFor(auction({ closeAt: '2026-08-05T11:00' }), NOW)).toBeNull();
-  });
-
-  it('밀린 마감이 실제 마감이 된다', () => {
-    const item = auction({ closeAt: '2026-08-05T12:02', extendedTo: '2026-08-05T12:05' });
-    expect(effectiveCloseAt(item)).toBe('2026-08-05T12:05');
-    expect(deriveStatus(item, [], NOW)).toBe('거래중');
-  });
-
-  // 원래 마감보다 이른 값이 들어와도 거래가 앞당겨지면 안 된다.
-  it('원래 마감보다 이른 연장값은 무시한다', () => {
-    const item = auction({ closeAt: '2026-08-06T18:00', extendedTo: '2026-08-05T09:00' });
-    expect(effectiveCloseAt(item)).toBe('2026-08-06T18:00');
+  // 소프트클로즈를 없앴으므로 옛 데이터의 extendedTo 가 남아 있어도 마감을 밀지 않는다.
+  it('extendedTo 가 남아 있어도 무시하고 closeAt 으로 끝난다', () => {
+    const item = auction({ closeAt: '2026-08-05T12:02', extendedTo: '2026-08-05T12:55' });
+    expect(effectiveCloseAt(item)).toBe('2026-08-05T12:02');
   });
 });
 

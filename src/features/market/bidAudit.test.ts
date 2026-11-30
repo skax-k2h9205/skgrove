@@ -53,10 +53,12 @@ describe('auditBids — 입찰 감사', () => {
     expect(flagsOf(auditBids(items, bids), 'late')).toContain('afterClose');
   });
 
-  it('소프트클로즈로 밀린 마감(extendedTo) 전이면 afterClose 아님', () => {
+  // 소프트클로즈를 없앴으므로 마감은 closeAt 하나로 끝난다 — extendedTo 가 남아 있어도
+  // 그 뒤 서버 수신 입찰은 마감 후로 잡힌다.
+  it('옛 extendedTo 가 있어도 closeAt 뒤 수신이면 afterClose', () => {
     const items = [item({ id: 'A', closeAt: '2026-11-30T12:50', extendedTo: '2026-11-30T12:55' })];
-    const bids = [bid({ id: 'ok', amount: 20000, createdAt: kst('12:53'), insertedAt: kst('12:53') })];
-    expect(flagsOf(auditBids(items, bids), 'ok')).not.toContain('afterClose');
+    const bids = [bid({ id: 'late', amount: 20000, createdAt: kst('12:53'), insertedAt: kst('12:53') })];
+    expect(flagsOf(auditBids(items, bids), 'late')).toContain('afterClose');
   });
 
   it('클라 시각과 서버 시각 차이가 크면 timeForgery', () => {
